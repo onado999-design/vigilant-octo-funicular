@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรแกรมคำนวณการติดตั้งโซล่าร์เซลล์ | อินแก้วโซล่าร์พาวเวอร์</title>
+    
+    <!-- โลโก้ อินแก้ว โซล่าร์ พาวเวอร์ -->
+    <link rel="icon" type="image/jpeg" href="uploaded:Inkaew Solar Power.jpg-94226c5d-f74d-48fe-a97a-fea051b7c049">
+    
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- กำหนดค่าเริ่มต้นของ Tailwind และ Font -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans Thai', 'Inter', 'Tahoma', 'sans-serif'],
+                    },
+                    colors: {
+                        'solar-yellow': '#FFC43A',
+                        'solar-dark': '#003366', // สีน้ำเงินเข้มตามโลโก้
+                        'solar-light': '#F4F7FB',
+                        'savings-green': '#059669', 
+                        'loan-red': '#DC2626', 
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;600;700&display=swap');
+        body {
+            font-family: 'Noto Sans Thai', sans-serif;
+        }
+        /* สไตล์สำหรับปุ่มคำนวณ */
+        .calculate-btn {
+            background-color: #003366; /* Solar Dark */
+            transition: all 0.3s ease;
+        }
+        .calculate-btn:hover {
+            background-color: #002244;
+            box-shadow: 0 10px 15px rgba(0, 51, 102, 0.3);
+            transform: translateY(-1px);
+        }
+        input:focus {
+            border-color: #FFC43A;
+            box-shadow: 0 0 0 3px rgba(255, 196, 58, 0.5);
+        }
+        /* ซ่อนส่วน Input เวลาพิมพ์เอกสาร */
+        @media print {
+            .no-print { display: none; }
+            .print-only { display: block; }
+            body { background-color: white; }
+            .shadow-2xl { box-shadow: none; }
+        }
+    </style>
+</head>
+<body class="bg-solar-light min-h-screen flex items-center justify-center p-4 sm:p-8">
+
+    <div class="w-full max-w-6xl bg-white rounded-xl shadow-2xl overflow-hidden">
+
+        <!-- ส่วนหัว (Header) พร้อมโลโก้ -->
+        <header class="bg-solar-dark p-6 sm:p-8 text-white rounded-t-xl text-center relative">
+             <!-- โลโก้ อินแก้ว โซล่าร์ พาวเวอร์ -->
+            <img 
+                src="uploaded:Inkaew Solar Power.jpg-94226c5d-f74d-48fe-a97a-fea051b7c049" 
+                alt="โลโก้ อินแก้ว โซล่าร์ พาวเวอร์" 
+                class="mx-auto h-24 w-auto object-contain mb-4 bg-white p-2 rounded-lg shadow-md"
+                onerror="this.onerror=null; this.src='https://placehold.co/200x80/FFFFFF/003366?text=INKAEW+SOLAR'"
+            >
+            <h1 class="text-xl sm:text-3xl font-bold tracking-tight">
+                โปรแกรมคำนวณการติดตั้งโซล่าร์เซลล์
+            </h1>
+            <p class="text-sm opacity-80 mt-1">
+                วิเคราะห์ความคุ้มค่าและผลตอบแทนระยะยาว 25 ปี
+            </p>
+        </header>
+
+        <!-- เนื้อหาหลัก (Main Content) -->
+        <main class="p-6 sm:p-10">
+
+            <!-- 1. ส่วนรับข้อมูล (Input Form) -->
+            <section class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8 no-print">
+                <div class="space-y-6">
+                    <h2 class="text-xl font-semibold text-solar-dark border-b-2 border-solar-yellow pb-2">
+                        1. ข้อมูลบิลและระบบที่เสนอ
+                    </h2>
+                    
+                    <!-- กลุ่มข้อมูลบิลและขนาดที่แนะนำ -->
+                    <div class="p-4 bg-gray-50 rounded-lg border">
+                        <h3 class="font-medium text-lg text-solar-dark mb-3">ข้อมูลการใช้ไฟฟ้า (จากบิล)</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="sm:col-span-1">
+                                <label for="monthlyBillAmount" class="block text-sm font-medium text-gray-700 mb-1">
+                                    ยอดค่าไฟฟ้า (บาท/เดือน) <span class="text-red-500">*</span>
+                                </label>
+                                <input type="number" id="monthlyBillAmount" value="5000" min="1" 
+                                       class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-yellow focus:border-transparent transition" oninput="updateSuggestedSize()">
+                            </div>
+                            <div class="sm:col-span-1">
+                                <label for="pricePerUnit" class="block text-sm font-medium text-gray-700 mb-1">
+                                    ราคาต่อหน่วย (บาท/หน่วย) <span class="text-red-500">*</span>
+                                </label>
+                                <input type="number" id="pricePerUnit" value="4.5" min="0.1" step="0.01" 
+                                       class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-yellow focus:border-transparent transition" oninput="updateSuggestedSize()">
+                            </div>
+                             <div class="sm:col-span-1">
+                                <label for="daytimeUsagePercent" class="block text-sm font-medium text-gray-700 mb-1">
+                                    ใช้ไฟกลางวัน (%) <span class="text-red-500">*</span>
+                                </label>
+                                <input type="number" id="daytimeUsagePercent" value="70" min="10" max="100" step="5" 
+                                       class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-yellow focus:border-transparent transition" oninput="updateSuggestedSize()">
+                                 <p class="text-xs text-gray-500 mt-1">ประมาณการ % การใช้ไฟช่วง 8.00-17.00 น.</p>
+                            </div>
+                        </div>
+                        
+                        <!-- ผลลัพธ์ขนาดที่แนะนำอัตโนมัติ -->
+                        <div class="mt-4 p-3 bg-solar-yellow/20 rounded-lg border border-solar-yellow flex flex-col items-center sm:items-start">
+                            <p class="text-sm font-semibold text-gray-800 flex items-center">
+                                <span class="text-xl mr-2">💡</span> ขนาดติดตั้งที่แนะนำ:
+                            </p>
+                            <p id="suggestedSizeDisplay" class="text-2xl font-extrabold text-solar-dark mt-1">-- kWp</p>
+                            <p id="suggestedSizeNote" class="text-xs text-gray-600 mt-1 text-center sm:text-left">
+                                *คำนวณตามการใช้งานจริง
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="space-y-6">
+                    <h2 class="text-xl font-semibold text-solar-dark border-b-2 border-solar-yellow pb-2">
+                        2. ต้นทุนระบบและสินเชื่อ
+                    </h2>
+
+                    <!-- กลุ่มข้อมูลระบบและต้นทุน -->
+                    <div class="p-4 bg-gray-50 rounded-lg border">
+                        <h3 class="font-medium text-lg text-solar-dark mb-3">ต้นทุนระบบ (รวมติดตั้ง)</h3>
+                        <div class="grid grid-cols-3 gap-4">
+                            <div>
+                                <label for="systemSize" class="block text-sm font-medium text-gray-700 mb-1">
+                                    ขนาดระบบ (kWp) <span class="text-red-500">*</span>
+                                </label>
+                                <input type="number" id="systemSize" value="5" min="0.1" step="0.1" 
+                                       class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-yellow focus:border-transparent transition" oninput="updateSystemCost()">
+                            </div>
+                            <div>
+                                <label for="costPerKwp" class="block text-sm font-medium text-gray-700 mb-1">
+                                    ราคาต่อ kWp (บาท) <span class="text-red-500">*</span>
+                                </label>
+                                <input type="number" id="costPerKwp" value="35000" min="10000" 
+                                       class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-yellow focus:border-transparent transition" oninput="updateSystemCost()">
+                            </div>
+                            <div class="col-span-3 sm:col-span-1">
+                                <label for="systemCost" class="block text-sm font-medium text-gray-700 mb-1">
+                                    **ต้นทุนรวม (บาท)** <span class="text-red-500">*</span>
+                                </label>
+                                <!-- Readonly: ผู้ใช้กรอกขนาดและราคาต่อ kWp เพื่อให้ระบบคำนวณราคารวมเอง -->
+                                <input type="number" id="systemCost" value="175000" min="1000" readonly
+                                       class="w-full p-3 border border-gray-300 rounded-lg bg-yellow-100 font-bold focus:ring-2 focus:ring-solar-yellow focus:border-transparent transition">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- กลุ่มข้อมูลสินเชื่อ -->
+                    <div class="p-4 bg-gray-50 rounded-lg border">
+                        <h3 class="font-medium text-lg text-solar-dark mb-3">ข้อมูลสินเชื่อ (สำหรับการผ่อน)</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label for="loanTermYears" class="block text-sm font-medium text-gray-700 mb-1">
+                                    ระยะเวลาผ่อน (ปี)
+                                </label>
+                                <input type="number" id="loanTermYears" value="0" min="0" step="1" 
+                                       class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-yellow focus:border-transparent transition">
+                                <p class="text-xs text-gray-500 mt-1">ใส่ 0 หากจ่ายสด</p>
+                            </div>
+                            <div>
+                                <label for="annualInterestRate" class="block text-sm font-medium text-gray-700 mb-1">
+                                    ดอกเบี้ยต่อปี (%)
+                                </label>
+                                <input type="number" id="annualInterestRate" value="6.5" min="0" step="0.1" 
+                                       class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-solar-yellow focus:border-transparent transition">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ปุ่มคำนวณ -->
+            <div class="mb-8 text-center no-print">
+                <button id="calculateBtn" 
+                        class="calculate-btn w-full md:w-3/4 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:scale-105 active:scale-95">
+                    🚀 วิเคราะห์ความคุ้มค่า (คำนวณทันที)
+                </button>
+                <div id="error-message" class="text-loan-red mt-3 hidden font-semibold">
+                    กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วนและเป็นค่าบวก
+                </div>
+            </div>
+            
+            <!-- 2. ส่วนแสดงผลลัพธ์สรุป (Summary Results) -->
+            <section class="space-y-6">
+                <h2 class="text-xl font-semibold text-solar-dark border-b-2 border-solar-yellow pb-2">
+                    3. สรุปผลการวิเคราะห์ทางการเงิน
+                </h2>
+                
+                <div id="resultsContainer" class="space-y-4">
+                    
+                    <!-- ข้อความเริ่มต้น -->
+                    <p id="calcMessage" class="text-gray-500 italic text-center p-6 bg-solar-light rounded-lg border border-gray-200">
+                        กรุณากรอกข้อมูลด้านบนและกดปุ่ม "วิเคราะห์ความคุ้มค่า" เพื่อดูผลลัพธ์
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- 1. Payback -->
+                        <div class="p-4 bg-blue-50 rounded-lg shadow-sm border-l-4 border-blue-500 hidden transform transition hover:scale-105" id="resultPayback">
+                            <p class="font-medium text-sm text-gray-600 uppercase tracking-wide">ระยะเวลาคืนทุน</p>
+                            <span id="paybackPeriod" class="text-2xl font-bold text-blue-800">- ปี</span>
+                        </div>
+                        <!-- 2. Monthly Savings -->
+                         <div class="p-4 bg-green-50 rounded-lg shadow-sm border-l-4 border-savings-green hidden transform transition hover:scale-105" id="resultMonthlySavings">
+                            <p class="font-medium text-sm text-gray-600 uppercase tracking-wide">ประหยัดค่าไฟเฉลี่ย</p>
+                            <span id="monthlySavings" class="text-2xl font-bold text-savings-green">- บ./เดือน</span>
+                        </div>
+                        <!-- 3. Monthly Installment (ถ้ามี) -->
+                        <div class="p-4 bg-red-50 rounded-lg shadow-sm border-l-4 border-loan-red hidden transform transition hover:scale-105" id="resultMonthlyInstallment">
+                            <p class="font-medium text-sm text-gray-600 uppercase tracking-wide">ยอดผ่อนชำระต่อเดือน</p>
+                            <span id="monthlyInstallment" class="text-2xl font-bold text-loan-red">- บ./เดือน</span>
+                        </div>
+                        <!-- 4. Total Profit -->
+                        <div class="p-4 bg-purple-50 rounded-lg shadow-sm border-l-4 border-purple-500 hidden transform transition hover:scale-105" id="resultTotalProfit">
+                            <p class="font-medium text-sm text-gray-600 uppercase tracking-wide">กำไรสุทธิ (25 ปี)</p>
+                            <span id="totalProfit" class="text-2xl font-bold text-purple-800">- บ.</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Card สำคัญ: ประหยัดสุทธิรายเดือน -->
+                    <div id="resultNetSavings" class="p-6 bg-green-700 text-white rounded-xl shadow-2xl mt-6 hidden transform transition hover:scale-[1.02]">
+                        <div class="flex flex-col md:flex-row justify-between items-center text-center md:text-left">
+                            <div>
+                                <p class="text-base font-semibold uppercase tracking-wider mb-1">✅ ประหยัดสุทธิรายเดือน (ตั้งแต่ปีที่ 1)</p>
+                                <p id="netSavingsNote" class="text-sm opacity-80 font-light">
+                                    (ประหยัดค่าไฟ - ค่างวดผ่อน)
+                                </p>
+                            </div>
+                            <div class="mt-4 md:mt-0">
+                                <span id="netMonthlySavings" class="text-4xl font-extrabold tracking-tight">- บ.</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- ปุ่มแชร์สรุปผล (สำหรับส่งลูกค้า) -->
+                    <div id="shareSection" class="mt-6 text-center hidden no-print">
+                         <button onclick="shareSummary()" class="px-6 py-3 bg-solar-yellow text-solar-dark font-bold rounded-full shadow-md hover:bg-yellow-400 transition flex items-center justify-center mx-auto">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684c-.655 1.34-2.074 2.16-3.768 1.542a1.768 1.768 0 01-.65-.658c-.512-1.054.498-2.064 1.552-2.719m0 2.684c-.655-1.34 2.074-2.16 3.768-1.542a1.768 1.768 0 01.65.658c.512 1.054-.498 2.064-1.552 2.719m-3.768-1.542c1.694.618 3.113-.204 3.768-1.542"></path></svg>
+                            คัดลอกผลสรุปส่งลูกค้า (Line/Chat)
+                        </button>
+                         <p class="text-sm text-gray-500 mt-2">
+                             (ผลสรุปจะถูกคัดลอกลงในคลิปบอร์ดของท่าน)
+                         </p>
+                    </div>
+
+                </div>
+            </section>
+            
+            <!-- 3. ตารางสรุปผลลัพธ์รายปี (Annual Results Table) -->
+            <section class="space-y-4 mt-10">
+                <h2 class="text-xl font-semibold text-solar-dark border-b-2 border-solar-yellow pb-2">
+                    4. ตารางกระแสเงินสดรายปี (25 ปี)
+                </h2>
+                <div id="annualResultsTableContainer" class="table-container hidden shadow-md overflow-x-auto">
+                    <!-- ตารางจะถูกสร้างโดย JavaScript ที่นี่ -->
+                </div>
+                 <p id="annualTableMessage" class="text-gray-500 italic text-center p-6 bg-solar-light rounded-lg border border-gray-200">
+                        กดปุ่ม "วิเคราะห์ความคุ้มค่า" เพื่อแสดงผลตอบแทนรายปี
+                </p>
+            </section>
+
+        </main>
+        
+        <!-- ส่วนท้าย (Footer) -->
+        <footer class="bg-gray-100 p-6 text-center text-sm text-gray-600 rounded-b-xl border-t border-gray-200">
+            <p class="font-semibold text-solar-dark">&copy; 2025 อินแก้ว โซล่าร์ พาวเวอร์</p>
+            <p class="mt-1 text-xs opacity-75">มุ่งมั่นสู่ความยั่งยืนด้วยพลังงานสะอาด</p>
+        </footer>
+    </div>
+
+    <!-- Hidden Textarea for Copy -->
+    <textarea id="summaryTextarea" class="hidden"></textarea>
+
+    <script>
+        // --- 1. Constants and Configuration ---
+        const DAYS_PER_YEAR = 365;
+        const PSH_DAILY = 4.5; // ชั่วโมงแดดเฉลี่ยต่อวัน (Peak Sun Hour)
+        const SYSTEM_DEGRADATION = 0.005; // ประสิทธิภาพลดลง 0.5% ต่อปี
+        const PROJECT_LIFESPAN = 25; // อายุโครงการ (ปี)
+        const ELECTRICITY_PRICE_INCREASE = 0.02; // ค่าไฟขึ้น 2% ต่อปี
+
+        // --- 2. Utility Functions ---
+
+        /**
+         * ฟังก์ชันจัดรูปแบบตัวเลขให้เป็นสกุลเงินไทย
+         * @param {number} num - ตัวเลขที่ต้องการจัดรูปแบบ
+         * @param {number} decimals - จำนวนทศนิยมที่ต้องการ
+         * @returns {string} - สตริงตัวเลขที่จัดรูปแบบแล้ว
+         */
+        const formatNumber = (num, decimals = 0) => {
+            if (typeof num !== 'number' || isNaN(num) || !isFinite(num)) return '0';
+            return num.toLocaleString('th-TH', { 
+                minimumFractionDigits: decimals, 
+                maximumFractionDigits: decimals 
+            });
+        };
+
+        /**
+         * คำนวณยอดผ่อนชำระต่อเดือน (แบบเงินงวดคงที่)
+         * @param {number} principal - เงินต้น (System Cost)
+         * @param {number} annualRatePercent - อัตราดอกเบี้ยต่อปี (%)
+         * @param {number} years - ระยะเวลาผ่อน (ปี)
+         * @returns {number} - ยอดผ่อนต่อเดือน
+         */
+        const calculateMonthlyInstallment = (principal, annualRatePercent, years) => {
+            if (years <= 0 || principal <= 0) return 0;
+            const monthlyRate = (annualRatePercent / 100) / 12;
+            const totalPayments = years * 12;
+            if (monthlyRate === 0) return principal / totalPayments; // กรณีดอกเบี้ย 0%
+            const power = Math.pow(1 + monthlyRate, totalPayments);
+            return principal * monthlyRate * power / (power - 1);
+        };
+        
+        // --- 3. Core Calculation Logic ---
+
+        /**
+         * คำนวณขนาดระบบโซลาร์ที่แนะนำตามปริมาณการใช้ไฟกลางวัน
+         * @param {number} daytimeConsumptionkWh - ปริมาณการใช้ไฟฟ้ารายเดือนในช่วงกลางวัน (kWh)
+         * @returns {number} - ขนาดระบบที่แนะนำ (kWp) โดยปัดขึ้นทีละ 0.5
+         */
+        function calculateSuggestedSize(daytimeConsumptionkWh) {
+             if (daytimeConsumptionkWh <= 0) return 0;
+            const monthlyProductionPerKwp = PSH_DAILY * 30; // ประมาณ 30 วัน/เดือน
+            let neededSize = daytimeConsumptionkWh / monthlyProductionPerKwp;
+            
+            // ปัดขึ้นทีละ 0.5 kWp เพื่อให้เป็นขนาดมาตรฐานการติดตั้ง (เช่น 4.1 เป็น 4.5, 4.6 เป็น 5)
+            return Math.ceil(neededSize * 2) / 2;
+        }
+
+        /**
+         * ประมวลผลการคำนวณทางการเงินทั้งหมด 25 ปี
+         */
+        function calculateAllMetrics(systemSize, pricePerUnit, systemCost, loanTermYears, annualInterestRate) {
+            // การผลิตไฟฟ้ารายปีใน ปีที่ 1 (kWh)
+            const annualProduction_Y1 = systemSize * PSH_DAILY * DAYS_PER_YEAR; 
+            
+            // ประหยัดค่าไฟรายปีใน ปีที่ 1 (บาท)
+            const annualSavings_Y1 = annualProduction_Y1 * pricePerUnit; 
+            
+            // ค่างวดผ่อนรายเดือนและรายปี
+            const monthlyInstallment = calculateMonthlyInstallment(systemCost, annualInterestRate, loanTermYears);
+            const annualInstallment = monthlyInstallment * 12;
+
+            const annualData = [];
+            let currentProduction = annualProduction_Y1;
+            let currentPricePerUnit = pricePerUnit;
+            let cumulativeNetBenefit = -systemCost; // เริ่มต้นด้วยเงินลงทุนเต็มจำนวน
+            let paybackYear = null;
+
+            for (let year = 1; year <= PROJECT_LIFESPAN; year++) {
+                // คำนวณการประหยัดค่าไฟในปีนั้นๆ (ตามค่าไฟที่ปรับขึ้น)
+                const yearlySavings = currentProduction * currentPricePerUnit;
+                
+                // คำนวณกระแสเงินสดสุทธิ
+                const yearlyLoanPayment = year <= loanTermYears ? annualInstallment : 0;
+                let yearlyNetCashFlow = yearlySavings - yearlyLoanPayment; 
+                
+                cumulativeNetBenefit += yearlyNetCashFlow;
+
+                // ตรวจสอบ Payback Period (คำนวณ ณ จุดที่ Cumulative Net Benefit เป็นบวก)
+                if (paybackYear === null && cumulativeNetBenefit >= 0) {
+                    // คำนวณจุดคุ้มทุนที่ละเอียดขึ้นโดยการ Interpolation
+                    const prevBalance = cumulativeNetBenefit - yearlyNetCashFlow;
+                    const fraction = Math.abs(prevBalance) / yearlyNetCashFlow;
+                    paybackYear = (year - 1) + fraction;
+                }
+
+                annualData.push({
+                    year: year,
+                    production: currentProduction,
+                    unitPrice: currentPricePerUnit,
+                    savings: yearlySavings,
+                    loanPayment: yearlyLoanPayment,
+                    netCashFlow: yearlyNetCashFlow,
+                    cumulativeProfit: cumulativeNetBenefit
+                });
+
+                // ปรับค่าเสื่อมและค่าไฟขึ้นสำหรับปีถัดไป
+                currentProduction *= (1 - SYSTEM_DEGRADATION);
+                currentPricePerUnit *= (1 + ELECTRICITY_PRICE_INCREASE);
+            }
+            
+            const totalProfit = annualData[PROJECT_LIFESPAN - 1].cumulativeProfit;
+            
+            return {
+                systemSize: systemSize,
+                systemCost: systemCost,
+                loanTermYears: loanTermYears,
+                monthlySavings_Y1: annualSavings_Y1 / 12,
+                monthlyInstallment: monthlyInstallment,
+                netMonthlySavings: (annualSavings_Y1 / 12) - monthlyInstallment,
+                payback: paybackYear,
+                totalProfit: totalProfit,
+                annualData: annualData
+            };
+        }
+
+        // --- 4. Event Handling and UI Updates ---
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('calculateBtn').addEventListener('click', handleCalculation);
+            
+            const sizeInput = document.getElementById('systemSize');
+            const costPerKwpInput = document.getElementById('costPerKwp');
+            sizeInput.addEventListener('input', updateSystemCost);
+            costPerKwpInput.addEventListener('input', updateSystemCost);
+
+            // Initial updates
+            updateSuggestedSize();
+            updateSystemCost();
+        });
+        
+        /**
+         * อัปเดตขนาดระบบที่แนะนำตามข้อมูลบิล
+         */
+        function updateSuggestedSize() {
+            const billAmount = parseFloat(document.getElementById('monthlyBillAmount').value);
+            const unitPrice = parseFloat(document.getElementById('pricePerUnit').value);
+            const daytimePercent = parseFloat(document.getElementById('daytimeUsagePercent').value) / 100;
+            
+            let suggestedSizeDisplay = document.getElementById('suggestedSizeDisplay');
+
+            if (isNaN(billAmount) || billAmount <= 0 || isNaN(unitPrice) || unitPrice <= 0 || isNaN(daytimePercent) || daytimePercent <= 0) {
+                suggestedSizeDisplay.textContent = "-- kWp";
+                return;
+            }
+
+            // 1. คำนวณปริมาณการใช้ไฟรวมต่อเดือน (kWh)
+            const totalConsumption_kWh = billAmount / unitPrice;
+            
+            // 2. คำนวณปริมาณการใช้ไฟช่วงกลางวัน (kWh)
+            const daytimeConsumption_kWh = totalConsumption_kWh * daytimePercent;
+            
+            // 3. คำนวณขนาดที่แนะนำ
+            const suggestedSize = calculateSuggestedSize(daytimeConsumption_kWh);
+
+            suggestedSizeDisplay.textContent = `${formatNumber(suggestedSize, 1)} kWp`;
+            // Note: We don't automatically update systemSize input here to let the user override the suggestion
+            // document.getElementById('systemSize').value = suggestedSize; 
+            // updateSystemCost();
+        }
+
+        /**
+         * อัปเดตต้นทุนรวมของระบบเมื่อขนาดหรือราคาต่อ kWp เปลี่ยนแปลง
+         */
+        function updateSystemCost() {
+            const systemSize = parseFloat(document.getElementById('systemSize').value);
+            const costPerKwp = parseFloat(document.getElementById('costPerKwp').value);
+            const systemCostInput = document.getElementById('systemCost');
+
+            if (isNaN(systemSize) || isNaN(costPerKwp)) {
+                 systemCostInput.value = '0';
+                 return;
+            }
+            
+            const totalCost = systemSize * costPerKwp;
+            systemCostInput.value = Math.round(totalCost);
+        }
+
+        /**
+         * จัดการการคลิกปุ่มคำนวณ ตรวจสอบความถูกต้องของข้อมูลและเรียกใช้การคำนวณหลัก
+         */
+        function handleCalculation() {
+            const monthlyBillAmount = parseFloat(document.getElementById('monthlyBillAmount').value);
+            const pricePerUnit = parseFloat(document.getElementById('pricePerUnit').value);
+            const systemSize = parseFloat(document.getElementById('systemSize').value);
+            const systemCost = parseFloat(document.getElementById('systemCost').value);
+            const loanTermYears = parseFloat(document.getElementById('loanTermYears').value);
+            const annualInterestRate = parseFloat(document.getElementById('annualInterestRate').value);
+            
+            const errorElement = document.getElementById('error-message');
+
+            // ตรวจสอบข้อมูลที่สำคัญ
+            if (isNaN(monthlyBillAmount) || monthlyBillAmount <= 0 || 
+                isNaN(pricePerUnit) || pricePerUnit <= 0 || 
+                isNaN(systemSize) || systemSize <= 0 || 
+                isNaN(systemCost) || systemCost <= 0) {
+                
+                errorElement.classList.remove('hidden');
+                document.getElementById('calcMessage').textContent = 'กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วนและเป็นค่าบวก';
+                return;
+            }
+            
+            errorElement.classList.add('hidden');
+            const results = calculateAllMetrics(systemSize, pricePerUnit, systemCost, loanTermYears, annualInterestRate);
+            displayResults(results);
+        }
+
+        /**
+         * แสดงผลลัพธ์สรุปใน UI
+         */
+        function displayResults(results) {
+            document.getElementById('calcMessage').classList.add('hidden');
+            document.getElementById('annualTableMessage').classList.add('hidden');
+            
+            // แสดงผลลัพธ์ Payback
+            document.getElementById('paybackPeriod').textContent = results.payback !== null ? 
+                `${formatNumber(results.payback, 1)} ปี` : 'N/A';
+            document.getElementById('resultPayback').classList.remove('hidden');
+            
+            // แสดงผลลัพธ์ Monthly Savings
+            document.getElementById('monthlySavings').textContent = `${formatNumber(results.monthlySavings_Y1)} บ./เดือน`;
+            document.getElementById('resultMonthlySavings').classList.remove('hidden');
+            
+            // แสดงผลลัพธ์ Monthly Installment และ Net Savings
+            if (results.loanTermYears > 0 && results.monthlyInstallment > 0) {
+                document.getElementById('monthlyInstallment').textContent = `${formatNumber(results.monthlyInstallment)} บ./เดือน`;
+                document.getElementById('resultMonthlyInstallment').classList.remove('hidden');
+                document.getElementById('netMonthlySavings').textContent = `${formatNumber(results.netMonthlySavings)} บ.`;
+                document.getElementById('netSavingsNote').textContent = '(ประหยัดค่าไฟ - ค่างวดผ่อน)';
+            } else {
+                document.getElementById('resultMonthlyInstallment').classList.add('hidden');
+                document.getElementById('netMonthlySavings').textContent = `${formatNumber(results.monthlySavings_Y1)} บ.`;
+                document.getElementById('netSavingsNote').textContent = '(เท่ากับการประหยัดค่าไฟต่อเดือน)';
+            }
+            document.getElementById('resultNetSavings').classList.remove('hidden');
+
+            // แสดงผลลัพธ์ Total Profit
+            document.getElementById('totalProfit').textContent = `${formatNumber(results.totalProfit / 1000, 1)} K บ.`;
+            document.getElementById('resultTotalProfit').classList.remove('hidden');
+            
+            // สร้างและแสดงตารางรายปี
+            generateAnnualTable(results.annualData, results.payback);
+            document.getElementById('annualResultsTableContainer').classList.remove('hidden');
+            document.getElementById('shareSection').classList.remove('hidden');
+        }
+
+        /**
+         * สร้างตารางแสดงกระแสเงินสดรายปี
+         */
+        function generateAnnualTable(data, payback) {
+            const container = document.getElementById('annualResultsTableContainer');
+            container.innerHTML = ''; // Clear previous table
+
+            let tableHTML = `
+                <table class="min-w-full divide-y divide-gray-200 bg-white">
+                    <thead class="bg-solar-dark text-white sticky top-0">
+                        <tr>
+                            <th scope="col" class="px-3 py-3 text-center text-xs font-medium uppercase tracking-wider">
+                                ปี
+                            </th>
+                            <th scope="col" class="px-3 py-3 text-right text-xs font-medium uppercase tracking-wider hidden sm:table-cell">
+                                ผลิตไฟ (kWh)
+                            </th>
+                            <th scope="col" class="px-3 py-3 text-right text-xs font-medium uppercase tracking-wider">
+                                ประหยัดค่าไฟ (บ./ปี)
+                            </th>
+                            <th scope="col" class="px-3 py-3 text-right text-xs font-medium uppercase tracking-wider ${data[0].loanPayment > 0 ? '' : 'hidden'}">
+                                ผ่อนชำระ (บ./ปี)
+                            </th>
+                            <th scope="col" class="px-3 py-3 text-right text-xs font-medium uppercase tracking-wider bg-solar-yellow text-solar-dark">
+                                กำไรสะสม (บ.)
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 text-sm">
+            `;
+            
+            data.forEach(row => {
+                const isPaybackYear = payback !== null && row.year === Math.ceil(payback);
+
+                // Note: loanPayment_prev is not available in the row object, just use row.loanPayment for display logic
+                const rowClass = isPaybackYear ? 'bg-blue-200 font-semibold' : (row.year % 2 === 0 ? 'bg-white' : 'bg-gray-50 hover:bg-gray-100');
+                
+                tableHTML += `
+                    <tr class="${rowClass}">
+                        <td class="px-3 py-2 whitespace-nowrap text-center text-gray-900">
+                            ${row.year}
+                            ${isPaybackYear ? ' <span class="text-xs text-blue-700">(คืนทุน)</span>' : ''}
+                        </td>
+                         <td class="px-3 py-2 whitespace-nowrap text-right text-gray-600 hidden sm:table-cell">
+                            ${formatNumber(row.production)}
+                        </td>
+                        <td class="px-3 py-2 whitespace-nowrap text-right text-savings-green">
+                            ${formatNumber(row.savings)}
+                        </td>
+                        <td class="px-3 py-2 whitespace-nowrap text-right text-loan-red ${data[0].loanPayment > 0 ? '' : 'hidden'}">
+                            ${formatNumber(row.loanPayment)}
+                        </td>
+                        <td class="px-3 py-2 whitespace-nowrap text-right ${row.cumulativeProfit >= 0 ? 'text-purple-700 font-bold' : 'text-gray-500'}">
+                            ${formatNumber(row.cumulativeProfit)}
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+            
+            container.innerHTML = tableHTML;
+        }
+
+        /**
+         * คัดลอกผลสรุปไปยังคลิปบอร์ดสำหรับส่งต่อให้ลูกค้า
+         */
+        function shareSummary() {
+            const systemSize = parseFloat(document.getElementById('systemSize').value);
+            const systemCost = parseFloat(document.getElementById('systemCost').value);
+            const loanTermYears = parseFloat(document.getElementById('loanTermYears').value);
+            
+            const paybackText = document.getElementById('paybackPeriod').textContent;
+            const monthlySavingsText = document.getElementById('monthlySavings').textContent;
+            const monthlyInstallmentText = document.getElementById('monthlyInstallment').textContent;
+            const netMonthlySavingsText = document.getElementById('netMonthlySavings').textContent;
+            const totalProfitText = document.getElementById('totalProfit').textContent;
+
+            let summary = `
+📊 สรุปผลการวิเคราะห์โซล่าร์เซลล์ (อินแก้ว โซล่าร์ พาวเวอร์)
+
+*ข้อมูลโครงการ:*
+- ขนาดระบบ: ${formatNumber(systemSize, 1)} kWp
+- ต้นทุนรวม: ${formatNumber(systemCost)} บาท
+- การลงทุน: ${loanTermYears > 0 ? `ผ่อน ${loanTermYears} ปี` : 'จ่ายสด'}
+
+---
+💰 *ผลตอบแทนทางการเงิน:*
+1. ประหยัดค่าไฟเฉลี่ย: ${monthlySavingsText}
+2. ${loanTermYears > 0 ? `ผ่อนชำระต่อเดือน: ${monthlyInstallmentText}` : 'ไม่มีค่างวดชำระ'}
+3. ประหยัดสุทธิ (ปีที่ 1): ${netMonthlySavingsText}
+4. ระยะเวลาคืนทุน: ${paybackText}
+5. กำไรสุทธิรวม (25 ปี): ${totalProfitText}
+
+💡 ติดตั้งโซล่าร์เซลล์วันนี้ ประหยัดคุ้มค่า สร้างความมั่นคงระยะยาว!
+
+สนใจติดตั้ง สอบถามเพิ่มเติมได้เลยนะครับ!
+            `;
+            
+            const textarea = document.getElementById('summaryTextarea');
+            textarea.value = summary.trim();
+            textarea.select();
+            
+            // Use execCommand for broader compatibility in iframe environments
+            try {
+                const successful = document.execCommand('copy');
+                const msg = successful ? 'คัดลอกสำเร็จ!' : 'ไม่สามารถคัดลอกได้';
+                console.log('Copy command was ' + successful ? 'successful' : 'unsuccessful');
+                
+                // แสดงข้อความแจ้งเตือนว่าคัดลอกสำเร็จ
+                const button = document.querySelector('#shareSection button');
+                const originalText = button.innerHTML;
+                
+                if (successful) {
+                    button.innerHTML = '<svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> คัดลอกสำเร็จ!';
+                    button.classList.remove('bg-solar-yellow');
+                    button.classList.add('bg-savings-green');
+                    
+                    setTimeout(() => {
+                        button.innerHTML = originalText;
+                        button.classList.add('bg-solar-yellow');
+                        button.classList.remove('bg-savings-green');
+                    }, 3000);
+                } else {
+                    alert('ไม่สามารถคัดลอกข้อความได้อัตโนมัติ กรุณาคัดลอกด้วยตนเองจากกล่องข้อความ');
+                }
+                
+            } catch (err) {
+                console.error('Oops, unable to copy', err);
+                alert('ไม่สามารถคัดลอกข้อความได้อัตโนมัติ กรุณาคัดลอกด้วยตนเองจากกล่องข้อความ');
+            }
+        }
+    </script>
+</body>
+</html>
